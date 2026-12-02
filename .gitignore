@@ -1,0 +1,23 @@
+# PHP
+uploads/
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config (optional - uncomment if you want to keep database credentials private)
+# config.php
+
+# Composer
+vendor/
+
+# PHPStan
+phpstan.neon.dist
