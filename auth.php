@@ -54,14 +54,23 @@ function verify_csrf() {
     }
 }
 
+function redirect_to_login() {
+    $script_directory = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+    if (basename($script_directory) === 'admin') {
+        $script_directory = dirname($script_directory);
+    }
+
+    header('Location: ' . rtrim($script_directory, '/') . '/login.php');
+    exit();
+}
+
 /**
  * Require a valid login. Redirects to login.php if not authenticated.
  * Use this at the top of every protected page.
  */
 function require_login() {
     if (empty($_SESSION['user_id'])) {
-        header("Location: login.php");
-        exit();
+        redirect_to_login();
     }
 }
 
@@ -70,8 +79,7 @@ function require_login() {
  */
 function require_admin() {
     if (empty($_SESSION['user_id'])) {
-        header("Location: login.php");
-        exit();
+        redirect_to_login();
     }
     if (!empty($_SESSION['is_student'])) {
         header("Location: index.php");

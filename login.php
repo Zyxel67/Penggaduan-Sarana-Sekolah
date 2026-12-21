@@ -37,6 +37,7 @@ if (isset($_POST['login'])) {
 
             $ok = false;
             $is_student = false;
+            $siswa = null;
 
             if ($user) {
                 // Admin user
@@ -46,7 +47,9 @@ if (isset($_POST['login'])) {
                 } elseif ($password === $stored) {
                     $ok = true;
                 }
-            } else {
+            }
+
+            if (!$ok) {
                 // Cek di tabel siswa (NIS sebagai username)
                 $stmt = mysqli_prepare($conn, "SELECT NIS, Nama, Kelas, Password FROM siswa WHERE NIS = ? LIMIT 1");
                 mysqli_stmt_bind_param($stmt, "s", $username);
@@ -111,54 +114,57 @@ if (isset($_POST['login'])) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/app.css?v=20261221-report-chat">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-        .login-container { background: rgba(255,255,255,0.95); padding: 40px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); width: 100%; max-width: 400px; backdrop-filter: blur(10px); }
-        .login-container h2 { text-align: center; color: #333; margin-bottom: 30px; font-size: 1.8rem; }
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: 600; }
-        .form-group input { width: 100%; padding: 12px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 1rem; transition: border-color 0.3s; }
-        .form-group input:focus { outline: none; border-color: #667eea; }
-        .btn-login { width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s; }
-        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
-        .error-msg { background: #ffe6e6; color: #cc0000; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem; text-align: center; }
-        .lockout-msg { background: #fff3cd; color: #856404; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9rem; text-align: center; border: 1px solid #ffeeba; }
-        .back-link { text-align: center; margin-top: 20px; }
-        .back-link a { color: #667eea; text-decoration: none; }
-        .back-link a:hover { text-decoration: underline; }
-        .hint { font-size: 0.85rem; color: #666; text-align: center; margin-bottom: 20px; }
+        .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%); padding: var(--space-4); }
+        .login-card { background: var(--color-bg-secondary); border: 1px solid var(--color-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-xl); width: 100%; max-width: 420px; padding: var(--space-8); }
+        .login-header { text-align: center; margin-bottom: var(--space-6); }
+        .login-header h2 { font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--color-text-primary); margin-bottom: var(--space-1); }
+        .login-header p { color: var(--color-text-muted); font-size: var(--text-sm); }
+        .form-group { margin-bottom: var(--space-4); }
+        .form-group label { display: block; margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--color-text-secondary); }
+        .form-control { width: 100%; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--text-base); background: var(--color-bg-secondary); color: var(--color-text-primary); transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+        .form-control:focus { outline: none; border-color: var(--color-border-focus); box-shadow: 0 0 0 3px rgb(79 70 229 / 0.1); }
+        .btn-login { width: 100%; padding: var(--space-3) var(--space-4); background: var(--color-primary); color: var(--color-white); border: none; border-radius: var(--radius-md); font-size: var(--text-base); font-weight: var(--font-semibold); transition: all var(--transition-fast); }
+        .btn-login:hover { background: var(--color-primary-hover); }
+        .btn-login:active { transform: translateY(0); }
+        .alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); margin-bottom: var(--space-4); border: 1px solid transparent; }
+        .alert-error { background: var(--color-danger-light); color: var(--color-danger-hover); border-color: rgb(239 68 68 / 0.2); }
+        .alert-warning { background: var(--color-warning-light); color: var(--color-warning-hover); border-color: rgb(245 158 11 / 0.2); }
+        .login-footer { text-align: center; margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--text-sm); }
+        .login-footer a { color: var(--color-primary); font-weight: var(--font-medium); }
     </style>
 </head>
-<body>
-    <div class="login-container">
-        <h2>🔐 Login</h2>
+<body class="login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>🔐 Masuk</h2>
+            <p>Selamat datang kembali ke sistem pengaduan sekolah</p>
+        </div>
+
         <?php if ($locked): ?>
-            <div class="lockout-msg"><?php echo htmlspecialchars($error); ?></div>
+            <div class="alert alert-warning"><?php echo htmlspecialchars($error); ?></div>
         <?php elseif ($error): ?>
-            <div class="error-msg"><?php echo htmlspecialchars($error); ?></div>
+            <div class="alert alert-error"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
+
         <form method="POST" action="" autocomplete="off">
             <?php csrf_field(); ?>
             <div class="form-group">
-                <label>Username</label>
-                <input type="text" name="username" required placeholder="Masukkan NIS" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
+                <label for="username">Username / NIS</label>
+                <input id="username" type="text" name="username" required class="form-control" placeholder="Masukkan username atau NIS" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
             </div>
             <div class="form-group">
-                <label>Password</label>
-                <input type="password" name="password" required placeholder="Masukkan password">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" required class="form-control" placeholder="Masukkan password">
             </div>
-            <button type="submit" name="login" class="btn-login">Masuk</button>
+            <button type="submit" name="login" class="btn btn-login btn-lg">Masuk</button>
         </form>
-        <div class="hint">Sesi berakhir saat tutup browser. Akses ke semua halaman memerlukan login.</div>
-        <div class="login-link">
-            Belum punya akun siswa? <a href="register.php">Daftar di sini</a>
-        </div>
-        <div class="back-link">
+
+        <div class="login-footer">
+            <p>Sesi berakhir saat tutup browser. Akses ke semua halaman memerlukan login.</p>
             <a href="index.php">← Kembali ke Beranda</a>
         </div>
     </div>
 </body>
 </html>
-</write_to_file>

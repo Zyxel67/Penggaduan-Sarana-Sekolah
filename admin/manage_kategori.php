@@ -11,14 +11,13 @@ $error = '';
 // Tambah kategori
 if (isset($_POST['add_kategori'])) {
     verify_csrf();
-    $ket_kategori = trim($_POST['ket_kategori'] ?? '');
+    $ket = trim($_POST['ket'] ?? '');
 
-    if ($ket_kategori === '') {
-        $error = "Nama kategori wajib diisi.";
+    if ($ket === '') {
+        $error = "Kategori wajib diisi.";
     } else {
-        // Prepared statement - tahan terhadap SQL injection
         $stmt = mysqli_prepare($conn, "INSERT INTO kategori (Ket_Kategori) VALUES (?)");
-        mysqli_stmt_bind_param($stmt, "s", $ket_kategori);
+        mysqli_stmt_bind_param($stmt, "s", $ket);
         if (mysqli_stmt_execute($stmt)) {
             $success = "Kategori berhasil ditambahkan!";
             mysqli_stmt_close($stmt);
@@ -32,14 +31,13 @@ if (isset($_POST['add_kategori'])) {
 if (isset($_POST['edit_kategori'])) {
     verify_csrf();
     $idk = (int)($_POST['idk'] ?? 0);
-    $ket_kategori = trim($_POST['ket_kategori'] ?? '');
+    $ket = trim($_POST['ket'] ?? '');
 
-    if ($idk <= 0 || $ket_kategori === '') {
+    if ($idk <= 0 || $ket === '') {
         $error = "Data kategori tidak valid.";
     } else {
-        // Prepared statement - tahan terhadap SQL injection
         $stmt = mysqli_prepare($conn, "UPDATE kategori SET Ket_Kategori = ? WHERE IDK = ?");
-        mysqli_stmt_bind_param($stmt, "si", $ket_kategori, $idk);
+        mysqli_stmt_bind_param($stmt, "si", $ket, $idk);
         if (mysqli_stmt_execute($stmt)) {
             $success = "Kategori berhasil diperbarui!";
             mysqli_stmt_close($stmt);
@@ -50,13 +48,13 @@ if (isset($_POST['edit_kategori'])) {
 }
 
 // Hapus kategori
-if (isset($_GET['delete'])) {
-    $idk = (int)($_GET['delete'] ?? 0);
+if (isset($_POST['delete_kategori'])) {
+    verify_csrf();
+    $idk = (int)($_POST['idk'] ?? 0);
 
     if ($idk <= 0) {
         $error = "ID kategori tidak valid.";
     } else {
-        // Prepared statement - tahan terhadap SQL injection
         $stmt = mysqli_prepare($conn, "DELETE FROM kategori WHERE IDK = ?");
         mysqli_stmt_bind_param($stmt, "i", $idk);
         if (mysqli_stmt_execute($stmt)) {
@@ -74,7 +72,7 @@ if (isset($_GET['delete'])) {
 $query = "SELECT * FROM kategori ORDER BY IDK ASC";
 $result = mysqli_query($conn, $query);
 
-// Data untuk edit (prepared statement)
+// Data untuk edit
 $edit_data = null;
 if (isset($_GET['edit'])) {
     $idk = (int)($_GET['edit'] ?? 0);
@@ -97,114 +95,129 @@ if (isset($_GET['edit'])) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/app.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; }
-        .sidebar { background: #2c3e50; color: white; height: 100vh; position: fixed; width: 250px; padding: 20px; }
-        .sidebar h2 { font-size: 1.5rem; margin-bottom: 30px; text-align: center; }
-        .sidebar ul { list-style: none; }
-        .sidebar ul li { margin-bottom: 15px; }
-        .sidebar ul li a { color: #bdc3c7; text-decoration: none; padding: 10px; display: block; border-radius: 8px; transition: all 0.3s; }
-        .sidebar ul li a:hover, .sidebar ul li a.active { background: #34495e; color: white; }
-        .main-content { margin-left: 250px; padding: 30px; }
-        header { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { color: #333; font-size: 1.5rem; }
-        .user-info { color: #666; font-size: 0.9rem; }
-        .success-msg { background: #e6ffe6; color: #006600; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #00cc00; }
-        .error-msg { background: #ffe6e6; color: #cc0000; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #cc0000; }
-        .form-card, .table-container { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 30px; margin-bottom: 30px; }
-        .form-card h2, .table-container h2 { color: #333; margin-bottom: 20px; font-size: 1.5rem; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: 600; }
-        .form-group input { width: 100%; padding: 12px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 1rem; }
-        .btn-submit { padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-        .btn-cancel { padding: 12px 25px; background: #95a5a6; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; margin-left: 10px; }
-        table { width: 100%; border-collapse: collapse; }
-        th { background: #667eea; color: white; padding: 15px; text-align: left; font-weight: 600; }
-        td { padding: 15px; border-bottom: 1px solid #e1e5e9; }
-        tr:hover { background: #f5f5f5; }
-        .btn-action { padding: 6px 12px; border: none; border-radius: 6px; color: white; cursor: pointer; font-size: 0.85rem; text-decoration: none; margin-right: 5px; }
-        .btn-edit { background: #3498db; }
-        .btn-delete { background: #e74c3c; }
-        .back-btn { background: #667eea; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
-        .back-btn:hover { background: #5568d3; }
-        .logout-btn { background: #e74c3c; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
-        .logout-btn:hover { background: #c0392b; }
-    </style>
+    <link rel="stylesheet" href="../assets/css/app.css?v=20261221-report-chat">
 </head>
-<body>
-    <div class="sidebar">
-        <h2>🏫 Admin Panel</h2>
-        <ul>
-            <li><a href="dashboard.php">📊 Dashboard</a></li>
-            <li><a href="manage_reports.php">📋 Kelola Pengaduan</a></li>
-            <li><a href="manage_kategori.php" class="active">🏷️ Kelola Kategori</a></li>
-            <li><a href="manage_admin.php">👥 Kelola Admin</a></li>
-            <li><a href="../logout.php" class="logout-btn" style="display:block; text-align:center; margin-top:30px;">🚪 Keluar</a></li>
-        </ul>
-    </div>
+<body class="workspace-layout admin-workspace">
+    <aside class="workspace-sidebar">
+        <a href="dashboard.php" class="workspace-brand">
+            <span class="workspace-logo">🏫</span>
+            <span><strong>Ruang Sarana</strong><small>Panel Administrasi</small></span>
+        </a>
+        <nav class="workspace-nav" aria-label="Navigasi admin">
+            <div class="workspace-section-label">RUANG KERJA</div>
+            <a href="dashboard.php" class="workspace-link"><span class="workspace-link-icon">▦</span><span>Dashboard</span></a>
+            <a href="manage_reports.php" class="workspace-link"><span class="workspace-link-icon">☷</span><span>Kelola Pengaduan</span></a>
+            <div class="workspace-section-label">DATA SEKOLAH</div>
+            <a href="manage_kategori.php" class="workspace-link active" aria-current="page"><span class="workspace-link-icon">◇</span><span>Kelola Kategori</span></a>
+            <a href="manage_siswa.php" class="workspace-link"><span class="workspace-link-icon">♙</span><span>Kelola Siswa</span></a>
+            <a href="manage_admin.php" class="workspace-link"><span class="workspace-link-icon">♧</span><span>Kelola Admin</span></a>
+            <a href="manage_status.php" class="workspace-link"><span class="workspace-link-icon">◷</span><span>Status Pengaduan</span></a>
+            <div class="workspace-section-label">PINTASAN</div>
+            <a href="../index.php" class="workspace-link"><span class="workspace-link-icon">⌂</span><span>Lihat Aplikasi</span></a>
+        </nav>
+        <div class="workspace-profile">
+            <span class="profile-avatar"><?php echo htmlspecialchars(strtoupper(substr($_SESSION['username'] ?? 'A', 0, 1)), ENT_QUOTES, 'UTF-8'); ?></span>
+            <span class="profile-copy"><strong><?php echo htmlspecialchars($_SESSION['username'] ?? 'Admin', ENT_QUOTES, 'UTF-8'); ?></strong><small>Administrator</small></span>
+            <a class="profile-logout" href="../logout.php" aria-label="Keluar" title="Keluar">↪</a>
+        </div>
+    </aside>
 
-    <div class="main-content">
-        <header>
-            <h1>Kelola Kategori</h1>
-            <a href="dashboard.php" class="back-btn">← Kembali ke Dashboard</a>
+    <main class="workspace-main">
+        <header class="workspace-topbar">
+            <div>
+                <div class="workspace-breadcrumb">Ruang Admin <span>/</span> Data Sekolah</div>
+                <h1>Kelola Kategori</h1>
+            </div>
+            <div class="topbar-actions"><a href="../index.php" class="btn btn-bright">🏠 Lihat Aplikasi</a></div>
         </header>
 
-        <?php if ($success): ?>
-            <div class="success-msg"><?php echo $success; ?></div>
-        <?php endif; ?>
-        <?php if ($error): ?>
-            <div class="error-msg"><?php echo $error; ?></div>
-        <?php endif; ?>
-
-        <div class="form-card">
-            <h2><?php echo $edit_data ? 'Edit Kategori' : 'Tambah Kategori'; ?></h2>
-            <form method="POST" action="">
-                <?php csrf_field(); ?>
-                <?php if ($edit_data): ?>
-                    <input type="hidden" name="idk" value="<?php echo $edit_data['IDK']; ?>">
-                <?php endif; ?>
-                <div class="form-group">
-                    <label>Nama Kategori</label>
-                    <input type="text" name="ket_kategori" required 
-                           value="<?php echo $edit_data ? htmlspecialchars($edit_data['Ket_Kategori']) : ''; ?>" 
-                           placeholder="Masukkan nama kategori">
+        <div class="workspace-content">
+            <section class="section-heading">
+                <div>
+                    <span class="eyebrow muted-eyebrow">DATA SEKOLAH</span>
+                    <h2>Kategori Pengaduan</h2>
+                    <p class="section-caption">Atur jenis masalah yang dapat dipilih siswa saat mengirim laporan.</p>
                 </div>
-                <button type="submit" name="<?php echo $edit_data ? 'edit_kategori' : 'add_kategori'; ?>" class="btn-submit">
-                    <?php echo $edit_data ? 'Update Kategori' : 'Simpan Kategori'; ?>
-                </button>
-                <?php if ($edit_data): ?>
-                    <a href="manage_kategori.php" class="btn-cancel">Batal</a>
-                <?php endif; ?>
-            </form>
-        </div>
+                <a href="#form-kategori" class="btn btn-pri">＋ Tambah Kategori</a>
+            </section>
 
-        <div class="table-container">
-            <h2>Daftar Kategori</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Nama Kategori</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                    <tr>
-                        <td><?php echo $row['IDK']; ?></td>
-                        <td><?php echo htmlspecialchars($row['Ket_Kategori']); ?></td>
-                        <td>
-                            <a href="manage_kategori.php?edit=<?php echo $row['IDK']; ?>" class="btn-action btn-edit">Edit</a>
-                            <a href="manage_kategori.php?delete=<?php echo $row['IDK']; ?>" class="btn-action btn-delete" onclick="return confirm('Yakin ingin menghapus kategori ini?')">Hapus</a>
-                        </td>
-                    </tr>
-                    <?php endwhile; ?>
-                </tbody>
-            </table>
+            <?php if ($success): ?>
+                <div class="alert alert-success"><?php echo htmlspecialchars($success, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
+            <?php if ($error): ?>
+                <div class="alert alert-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
+
+            <section class="card mb-6" id="form-kategori">
+                <div class="card-hdr">
+                    <div>
+                        <div class="card-ttl"><?php echo $edit_data ? 'Edit Kategori' : 'Tambah Kategori'; ?></div>
+                        <p class="text-sm text-muted"><?php echo $edit_data ? 'Perbarui nama kategori yang dipilih.' : 'Tambahkan kategori agar siswa dapat mengelompokkan laporan.'; ?></p>
+                    </div>
+                </div>
+                <div class="card-bd">
+                    <form method="POST" action="" class="form-row">
+                        <?php csrf_field(); ?>
+                        <?php if ($edit_data): ?>
+                            <input type="hidden" name="idk" value="<?php echo $edit_data['IDK']; ?>">
+                        <?php endif; ?>
+                        <div class="form-group w-full">
+                            <label for="ket">Nama Kategori</label>
+                            <input id="ket" type="text" name="ket" required class="form-control" value="<?php echo $edit_data ? htmlspecialchars($edit_data['Ket_Kategori'], ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="Contoh: Kerusakan Kelas, Toilet, dll">
+                        </div>
+                        <div class="form-group w-full">
+                            <button type="submit" name="<?php echo $edit_data ? 'edit_kategori' : 'add_kategori'; ?>" class="btn btn-pri btn-lg">
+                                <?php echo $edit_data ? 'Simpan Perubahan' : 'Simpan Kategori'; ?>
+                            </button>
+                            <?php if ($edit_data): ?>
+                                <a href="manage_kategori.php" class="btn btn-gh btn-lg ml-3">Batal</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card dashboard-table-card">
+                <div class="card-hdr">
+                    <div>
+                        <div class="card-ttl">Daftar Kategori</div>
+                        <p class="text-sm text-muted">Kategori yang tersedia untuk pelaporan sarana.</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nama Kategori</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (mysqli_num_rows($result) === 0): ?>
+                                <tr><td class="empty-table" colspan="3">Belum ada data kategori.</td></tr>
+                            <?php else: ?>
+                                <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                                <tr>
+                                    <td class="report-id"><?php echo htmlspecialchars($row['IDK'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['Ket_Kategori'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td>
+                                        <a href="manage_kategori.php?edit=<?php echo urlencode($row['IDK']); ?>" class="btn btn-sm btn-out">Edit</a>
+                                        <form method="POST" action="" class="inline" onsubmit="return confirm('Yakin ingin menghapus kategori ini?')">
+                                            <?php csrf_field(); ?>
+                                            <input type="hidden" name="idk" value="<?php echo htmlspecialchars($row['IDK'], ENT_QUOTES, 'UTF-8'); ?>">
+                                            <button type="submit" name="delete_kategori" class="btn btn-sm btn-danger">Hapus</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <?php endwhile; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <footer class="workspace-footer">© <?php echo date('Y'); ?> Sistem Pengaduan Sarana Sekolah · SMP/SMA Gibran</footer>
         </div>
-    </div>
+    </main>
 </body>
 </html>
-</write_to_file>

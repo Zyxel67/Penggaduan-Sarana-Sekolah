@@ -30,9 +30,9 @@ SET time_zone = "+00:00";
 CREATE TABLE `admin` (
   `IDA` int(11) NOT NULL,
   `Username` varchar(25) NOT NULL,
-  `Password` varchar(25) NOT NULL,
-  `Telp` int(25) NOT NULL,
-  `Email` varchar(25) NOT NULL,
+  `Password` varchar(255) NOT NULL,
+  `Telp` varchar(25) NOT NULL,
+  `Email` varchar(100) NOT NULL,
   `Hak` enum('Admin','Petugas','','') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
@@ -61,7 +61,7 @@ CREATE TABLE `inputaspirasi` (
   `IDK` int(11) NOT NULL,
   `Lokasi` varchar(200) NOT NULL,
   `Ket` varchar(200) NOT NULL,
-  `Status` enum('Menuggu','Proses','Selesai','') NOT NULL,
+  `Status` enum('Menunggu','Proses','Selesai','') NOT NULL,
   `Foto` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
@@ -85,10 +85,10 @@ CREATE TABLE `kategori` (
 CREATE TABLE `siswa` (
   `NIS` int(25) NOT NULL,
   `Nama` varchar(25) NOT NULL,
-  `Telepon` int(25) NOT NULL,
-  `TglLahir` timestamp(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  `Telepon` varchar(25) NOT NULL,
+  `TglLahir` date DEFAULT NULL,
   `Kelas` varchar(25) NOT NULL,
-  `Password` int(25) NOT NULL
+  `Password` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
@@ -146,6 +146,22 @@ ALTER TABLE `inputaspirasi`
 --
 ALTER TABLE `kategori`
   MODIFY `IDK` int(25) NOT NULL AUTO_INCREMENT;
+
+--
+-- Tabel chat laporan dibuat setelah kunci utama inputaspirasi tersedia.
+--
+CREATE TABLE `chat_laporan` (
+  `IDChat` int(11) NOT NULL AUTO_INCREMENT,
+  `IDPelaporan` int(11) NOT NULL,
+  `IDPengirim` int(11) NOT NULL,
+  `PengirimRole` enum('Siswa','Admin','Petugas') NOT NULL,
+  `Pesan` text NOT NULL,
+  `DibuatPada` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`IDChat`),
+  KEY `idx_chat_laporan_thread` (`IDPelaporan`,`DibuatPada`,`IDChat`),
+  CONSTRAINT `fk_chat_laporan_pengaduan` FOREIGN KEY (`IDPelaporan`)
+    REFERENCES `inputaspirasi` (`IDPelaporan`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

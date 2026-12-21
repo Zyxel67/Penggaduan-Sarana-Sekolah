@@ -1,35 +1,42 @@
 <?php
 include 'config.php';
 include 'auth.php';
-
-// Seluruh aplikasi wajib login
 require_login();
 
+$is_student = !empty($_SESSION['is_student']);
+$search_nis = $is_student ? (string)($_SESSION['user_id'] ?? '') : '';
+$searched = $is_student;
+$submitted_success = !empty($_SESSION['report_submitted']);
 $error = '';
 $reports = [];
+unset($_SESSION['report_submitted']);
 
-if (isset($_POST['cari_laporan'])) {
+if (!$is_student && !empty($_SESSION['last_report_nis'])) {
+    $searched = true;
+    $search_nis = (string)$_SESSION['last_report_nis'];
+    unset($_SESSION['last_report_nis']);
+}
+
+if (!$is_student && isset($_POST['cari_laporan'])) {
     verify_csrf();
+    $searched = true;
+    $search_nis = trim($_POST['nis'] ?? '');
+}
 
-    $nis = trim($_POST['nis'] ?? '');
-    $query = "SELECT ia.*, k.Ket_Kategori 
-              FROM inputaspirasi ia 
-              LEFT JOIN kategori k ON ia.IDK = k.IDK 
-              WHERE ia.NIS = '$nis' 
-              ORDER BY ia.IDPelaporan DESC";
-        // Prepared statement - tahan terhadap SQL injection
-        $stmt = mysqli_prepare($conn, "SELECT ia.*, k.Ket_Kategori FROM inputaspirasi ia LEFT JOIN kategori k ON ia.IDK = k.IDK WHERE ia.NIS = ? ORDER BY ia.IDPelaporan DESC");
-        mysqli_stmt_bind_param($stmt, "s", $nis);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-    
+if ($searched) {
+    $stmt = mysqli_prepare($conn, "SELECT ia.*, k.Ket_Kategori FROM inputaspirasi ia LEFT JOIN kategori k ON ia.IDK = k.IDK WHERE ia.NIS = ? ORDER BY ia.IDPelaporan DESC");
+    mysqli_stmt_bind_param($stmt, 's', $search_nis);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+
     if ($result) {
         while ($row = mysqli_fetch_assoc($result)) {
             $reports[] = $row;
         }
     } else {
-        $error = "Gagal mengambil data: " . mysqli_error($conn);
+        $error = 'Gagal mengambil data pengaduan: ' . mysqli_error($conn);
     }
+    mysqli_stmt_close($stmt);
 }
 ?>
 <!DOCTYPE html>
@@ -41,104 +48,97 @@ if (isset($_POST['cari_laporan'])) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/app.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
-        .container { max-width: 1000px; margin: 0 auto; }
-        header { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; margin-bottom: 30px; color: white; text-align: center; backdrop-filter: blur(10px); }
-        header h1 { font-size: 1.8rem; margin-bottom: 10px; }
-        header a { color: white; text-decoration: none; margin-top: 10px; display: inline-block; }
-        .search-card { background: rgba(255,255,255,0.95); padding: 30px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); backdrop-filter: blur(10px); margin-bottom: 30px; }
-        .search-card h2 { color: #333; margin-bottom: 25px; font-size: 1.5rem; }
-        .form-group { margin-bottom: 20px; display: flex; gap: 10px; }
-        .form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: 600; }
-        .form-group input { padding: 12px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 1rem; flex: 1; }
-        .btn-search { padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s; }
-        .btn-search:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
-        .error-msg { background: #ffe6e6; color: #cc0000; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #cc0000; }
-        .reports-table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.95); border-radius: 15px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.2); backdrop-filter: blur(10px); }
-        .reports-table th { background: #667eea; color: white; padding: 15px; text-align: left; font-weight: 600; }
-        .reports-table td { padding: 15px; border-bottom: 1px solid #e1e5e9; }
-        .reports-table tr:last-child td { border-bottom: none; }
-        .reports-table tr:hover { background: #f5f5f5; }
-        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
-        .status-Menunggu { background: #fff3cd; color: #856404; }
-        .status-Proses { background: #cce5ff; color: #004085; }
-        .status-Selesai { background: #d4edda; color: #155724; }
-        .foto-img { max-width: 100px; max-height: 100px; border-radius: 8px; }
-        .no-data { text-align: center; padding: 40px; color: #666; }
-        .back-link { text-align: center; margin-top: 20px; }
-        .back-link a { color: #667eea; text-decoration: none; }
-        .back-link a:hover { text-decoration: underline; }
-    </style>
+    <link rel="stylesheet" href="assets/css/app.css?v=20261221-report-chat">
 </head>
-<body>
-    <div class="container">
-        <div class="user-bar">
-            Hallo, <strong><?php echo htmlspecialchars($_SESSION['username'] ?? ''); ?></strong> |
-            <a href="logout.php">🚪 Keluar</a>
+<body class="pg">
+    <header class="app-header">
+        <div class="cont">
+            <div class="brand">
+                <span>🏫</span>
+                <div><div>Sistem Pengaduan Sarana Sekolah</div><small>SMP/SMA Gibran</small></div>
+            </div>
+            <div class="user-info">
+                <span>Halo, <?php echo htmlspecialchars($_SESSION['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                <span class="user-badge"><?php echo htmlspecialchars($_SESSION['hak'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
+                <a href="logout.php" class="btn btn-gh btn-sm">🚪 Keluar</a>
+            </div>
         </div>
-        <header>
-            <h1>📊 Lihat Status Pengaduan</h1>
-            <a href="index.php">← Kembali ke Beranda</a>
-        </header>
+    </header>
 
-        <div class="search-card">
-            <h2>Cari Pengaduan Berdasarkan NIS</h2>
-            <?php if ($error): ?>
-                <div class="error-msg"><?php echo $error; ?></div>
-            <?php endif; ?>
-            <form method="POST" action="">
-                <?php csrf_field(); ?>
-                <div class="form-group">
-                    <label>Masukkan NIS Anda</label>
-                    <input type="text" name="nis" required placeholder="Masukkan NIS" value="<?php echo isset($_POST['nis']) ? htmlspecialchars($_POST['nis']) : ''; ?>">
-                    <button type="submit" name="cari_laporan" class="btn-search">Cari</button>
+    <main class="pmn flex-1">
+        <div class="cont">
+            <div class="flex flex-col gap-4 mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-primary"><?php echo $is_student ? 'Pengaduan Saya' : 'Lihat Status Pengaduan'; ?></h1>
+                    <p class="text-muted text-sm"><?php echo $is_student ? 'Daftar laporan yang Anda kirim akan tampil di sini secara otomatis.' : 'Cari dan pantau status pengaduan berdasarkan NIS siswa.'; ?></p>
                 </div>
-            </form>
-        </div>
+                <a href="index.php" class="btn btn-gh">← Kembali ke Beranda</a>
+            </div>
 
-        <?php if (isset($_POST['cari_laporan']) && !empty($reports)): ?>
-        <h3 style="color: white; margin-bottom: 20px;">Hasil Pengaduan untuk NIS: <?php echo htmlspecialchars($_POST['nis']); ?></h3>
-        <table class="reports-table">
-            <thead>
-                <tr>
-                    <th>ID Pelaporan</th>
-                    <th>Kategori</th>
-                    <th>Lokasi</th>
-                    <th>Keterangan</th>
-                    <th>Status</th>
-                    <th>Foto</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($reports as $report): ?>
-                <tr>
-                    <td>#<?php echo $report['IDPelaporan']; ?></td>
-                    <td><?php echo htmlspecialchars($report['Ket_Kategori'] ?? '-'); ?></td>
-                    <td><?php echo htmlspecialchars($report['Lokasi']); ?></td>
-                    <td><?php echo htmlspecialchars($report['Ket']); ?></td>
-                    <td><span class="status-badge status-<?php echo $report['Status']; ?>"><?php echo htmlspecialchars($report['Status']); ?></span></td>
-                    <td>
-                        <?php if (!empty($report['Foto']) && file_exists($report['Foto'])): ?>
-                            <img src="<?php echo htmlspecialchars($report['Foto']); ?>" alt="Foto" class="foto-img">
-                        <?php else: ?>
-                            <span style="color: #999; font-size: 0.85rem;">Tidak ada foto</span>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-        <?php elseif (isset($_POST['cari_laporan']) && empty($reports)): ?>
-        <div class="no-data">Tidak ada pengaduan ditemukan untuk NIS ini.</div>
-        <?php endif; ?>
+            <?php if ($submitted_success): ?>
+                <div class="alert alert-success">Pengaduan berhasil dikirim. Laporan terbaru sudah tampil di bawah.</div>
+            <?php endif; ?>
+            <?php if ($error): ?>
+                <div class="alert alert-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
+            <?php endif; ?>
 
-        <div class="back-link">
-            <a href="index.php">← Kembali ke Beranda</a>
+            <?php if ($is_student): ?>
+                <div class="card mb-6">
+                    <div class="card-bd flex items-center justify-between gap-4">
+                        <div><strong>Menampilkan laporan untuk akun Anda</strong><p class="text-muted text-sm mt-4">NIS: <?php echo htmlspecialchars($search_nis, ENT_QUOTES, 'UTF-8'); ?></p></div>
+                        <a href="laporan.php" class="btn btn-pri">＋ Buat pengaduan baru</a>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="card mb-6">
+                    <div class="card-hdr"><div class="card-ttl">Cari Pengaduan Berdasarkan NIS</div></div>
+                    <div class="card-bd">
+                        <form method="POST" action="" class="flex flex-col sm:flex-row gap-4">
+                            <?php csrf_field(); ?>
+                            <div class="form-group flex-1">
+                                <label for="nis">Masukkan NIS siswa</label>
+                                <input id="nis" type="text" name="nis" required class="form-control" placeholder="Masukkan NIS" value="<?php echo htmlspecialchars($search_nis, ENT_QUOTES, 'UTF-8'); ?>">
+                            </div>
+                            <button type="submit" name="cari_laporan" class="btn btn-pri">Cari</button>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($searched && !empty($reports)): ?>
+                <div class="mb-4">
+                    <h2 class="text-lg font-semibold text-primary mb-4"><?php echo $is_student ? 'Riwayat Pengaduan' : 'Hasil Pengaduan untuk NIS: ' . htmlspecialchars($search_nis, ENT_QUOTES, 'UTF-8'); ?></h2>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>ID Pelaporan</th><th>Kategori</th><th>Lokasi</th><th>Keterangan</th><th>Status</th><th>Foto / Chat</th></tr></thead>
+                            <tbody>
+                                <?php foreach ($reports as $report): ?>
+                                <tr>
+                                    <td>#<?php echo htmlspecialchars($report['IDPelaporan'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($report['Ket_Kategori'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($report['Lokasi'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($report['Ket'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><span class="status-badge status-<?php echo htmlspecialchars($report['Status'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($report['Status'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></span></td>
+                                    <td>
+                                        <div class="report-photo-actions">
+                                        <?php if (!empty($report['Foto']) && file_exists($report['Foto'])): ?>
+                                            <img src="<?php echo htmlspecialchars($report['Foto'], ENT_QUOTES, 'UTF-8'); ?>" alt="Foto bukti laporan">
+                                        <?php else: ?>
+                                            <span class="text-muted text-xs">Tidak ada foto</span>
+                                        <?php endif; ?>
+                                            <a href="chat_laporan.php?id=<?php echo urlencode($report['IDPelaporan']); ?>" class="btn btn-sm btn-out">Chat</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php elseif ($searched): ?>
+                <div class="card"><div class="card-bd text-center py-8"><p class="text-muted"><?php echo $is_student ? 'Belum ada pengaduan. Laporan yang Anda kirim akan muncul di halaman ini.' : 'Tidak ada pengaduan ditemukan untuk NIS tersebut.'; ?></p></div></div>
+            <?php endif; ?>
         </div>
-    </div>
+    </main>
 </body>
 </html>
-</write_to_file>
