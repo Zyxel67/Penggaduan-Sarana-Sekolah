@@ -143,9 +143,10 @@ if ($report) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/app.css?v=20261221-report-chat">
+    <script src="assets/js/theme.js"></script>
+    <link rel="stylesheet" href="assets/css/app.css?v=20261221-night-mode">
 </head>
-<body class="pg">
+<body class="pg chat-page">
     <header class="app-header">
         <div class="cont">
             <div class="brand">
@@ -160,14 +161,15 @@ if ($report) {
         </div>
     </header>
 
-    <main class="pmn flex-1">
-        <div class="cont">
-            <div class="flex flex-col gap-4 mb-6">
-                <div>
+    <main class="pmn flex-1 chat-main">
+        <div class="cont chat-container">
+            <div class="flex flex-col gap-4 mb-6 chat-page-heading">
+                <div class="chat-title-copy">
+                    <span class="chat-eyebrow">RUANG PENGADUAN</span>
                     <h1 class="text-2xl font-bold text-primary">Chat Pengaduan #<?php echo htmlspecialchars((string)$report_id, ENT_QUOTES, 'UTF-8'); ?></h1>
                     <p class="text-muted text-sm">Percakapan antara pelapor dan admin/petugas mengenai laporan ini.</p>
                 </div>
-                <a href="<?php echo htmlspecialchars($return_url, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-gh">← Kembali</a>
+                <a href="<?php echo htmlspecialchars($return_url, ENT_QUOTES, 'UTF-8'); ?>" class="btn btn-gh chat-back-link"><span aria-hidden="true">←</span> Kembali</a>
             </div>
 
             <?php if ($sent_success): ?>
@@ -178,7 +180,7 @@ if ($report) {
             <?php endif; ?>
 
             <?php if ($report): ?>
-                <section class="card mb-6">
+                <section class="card mb-6 chat-report-card">
                     <div class="card-hdr">
                         <div>
                             <div class="card-ttl"><?php echo htmlspecialchars($report['Nama'] ?? 'Siswa', ENT_QUOTES, 'UTF-8'); ?> · NIS <?php echo htmlspecialchars($report['NIS'], ENT_QUOTES, 'UTF-8'); ?></div>

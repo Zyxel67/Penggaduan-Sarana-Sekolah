@@ -50,7 +50,8 @@ if (isset($_POST['register'])) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/theme.js"></script>
+    <link rel="stylesheet" href="assets/css/app.css?v=20261221-night-mode">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -74,7 +75,7 @@ if (isset($_POST['register'])) {
         .login-link a:hover { text-decoration: underline; }
     </style>
 </head>
-<body>
+<body class="register-page">
     <div class="register-container">
         <h2>📝 Registrasi Siswa</h2>
         <p>Daftarkan NIS Anda untuk menggunakan sistem pengaduan sarana sekolah.</p>
