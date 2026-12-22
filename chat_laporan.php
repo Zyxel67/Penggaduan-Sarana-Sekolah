@@ -25,6 +25,7 @@ unset($_SESSION['chat_message_sent']);
 $report = null;
 $legacy_feedback = [];
 $messages = [];
+$messages_loaded = false;
 
 $report_stmt = mysqli_prepare(
     $conn,
@@ -127,11 +128,26 @@ if ($report) {
             while ($chat_message = mysqli_fetch_assoc($messages_result)) {
                 $messages[] = $chat_message;
             }
+            $messages_loaded = true;
         } else {
             $error = 'Gagal mengambil percakapan: ' . mysqli_stmt_error($messages_stmt);
         }
         mysqli_stmt_close($messages_stmt);
     }
+}
+
+$latest_message = $messages ? $messages[count($messages) - 1] : null;
+$needs_staff_reply = !$is_student && $latest_message && $latest_message['PengirimRole'] === 'Siswa';
+if (!$is_student && $messages_loaded) {
+    if (!isset($_SESSION['chat_last_seen']) || !is_array($_SESSION['chat_last_seen'])) {
+        $_SESSION['chat_last_seen'] = [];
+    }
+
+    $last_seen_chat_id = 0;
+    foreach ($messages as $chat_message) {
+        $last_seen_chat_id = max($last_seen_chat_id, (int)$chat_message['IDChat']);
+    }
+    $_SESSION['chat_last_seen'][$report_id] = $last_seen_chat_id;
 }
 ?>
 <!DOCTYPE html>
@@ -144,7 +160,7 @@ if ($report) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
-    <link rel="stylesheet" href="assets/css/app.css?v=20261221-night-mode">
+    <link rel="stylesheet" href="assets/css/app.css?v=20261222-petugas-mobile">
 </head>
 <body class="pg chat-page">
     <header class="app-header">
@@ -226,6 +242,9 @@ if ($report) {
                         </div>
                     </div>
                     <div class="card-bd">
+                        <?php if ($needs_staff_reply): ?>
+                            <div class="chat-needs-reply-note" role="status">Pesan terbaru dari siswa ini menunggu balasan petugas.</div>
+                        <?php endif; ?>
                         <div class="chat-thread" aria-live="polite">
                             <?php if (!$messages): ?>
                                 <div class="chat-empty">Belum ada pesan. Mulai percakapan dengan mengirim pesan di bawah.</div>

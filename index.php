@@ -31,7 +31,9 @@ $user_initial = strtoupper(substr($username, 0, 1));
             <div class="workspace-section-label">MENU UTAMA</div>
             <a href="index.php" class="workspace-link active"><span class="workspace-link-icon">⌂</span><span>Beranda</span></a>
             <a href="laporan.php" class="workspace-link"><span class="workspace-link-icon">＋</span><span>Ajukan Pengaduan</span></a>
-            <a href="lihat_laporan.php" class="workspace-link"><span class="workspace-link-icon">▤</span><span>Pantau Pengaduan</span></a>
+            <?php if ($is_student): ?>
+                <a href="lihat_laporan.php" class="workspace-link"><span class="workspace-link-icon">▤</span><span>Pengaduan Saya</span></a>
+            <?php endif; ?>
 
             <?php if ($is_admin): ?>
                 <div class="workspace-section-label">RUANG ADMIN</div>
@@ -67,7 +69,9 @@ $user_initial = strtoupper(substr($username, 0, 1));
                     <p>Sampaikan laporan dengan jelas. Tim sekolah akan meninjau dan memperbarui statusnya agar kamu bisa memantau tindak lanjut.</p>
                     <div class="welcome-actions">
                         <a href="laporan.php" class="btn btn-pri btn-lg">＋ Buat pengaduan</a>
-                        <a href="lihat_laporan.php" class="btn btn-bright btn-lg">Lacak laporan <span aria-hidden="true">→</span></a>
+                        <?php if ($is_student): ?>
+                            <a href="lihat_laporan.php" class="btn btn-bright btn-lg">Pengaduan saya <span aria-hidden="true">→</span></a>
+                        <?php endif; ?>
                     <?php if ($is_admin): ?>
                         <a href="admin/dashboard.php" class="btn btn-bright btn-lg">⚙️ Panel Admin</a>
                     <?php elseif ($is_petugas): ?>
@@ -80,7 +84,7 @@ $user_initial = strtoupper(substr($username, 0, 1));
                     <div class="preview-line"><span class="preview-step done">✓</span><span><strong>Dikirim</strong><small>Laporan diterima sistem</small></span><span class="step-time">01</span></div>
                     <div class="preview-line"><span class="preview-step current">2</span><span><strong>Ditinjau</strong><small>Admin memeriksa laporan</small></span><span class="step-tag">PROSES</span></div>
                     <div class="preview-line"><span class="preview-step">3</span><span><strong>Ditindaklanjuti</strong><small>Perbaikan oleh tim sekolah</small></span></div>
-                    <div class="preview-note"><span>💡</span> Simpan NIS untuk menemukan laporanmu.</div>
+                    <div class="preview-note"><span>💡</span> Masuk dengan akun siswa untuk melihat laporanmu.</div>
                 </div>
                 <div class="welcome-orb orb-one"></div><div class="welcome-orb orb-two"></div>
             </section>
@@ -91,9 +95,11 @@ $user_initial = strtoupper(substr($username, 0, 1));
                     <a href="laporan.php" class="quick-card">
                         <span class="quick-icon purple-icon">＋</span><span class="quick-copy"><strong>Buat pengaduan</strong><small>Laporkan fasilitas yang rusak atau bermasalah.</small></span><span class="quick-arrow">→</span>
                     </a>
-                    <a href="lihat_laporan.php" class="quick-card">
-                        <span class="quick-icon cyan-icon">⌕</span><span class="quick-copy"><strong>Pantau laporan</strong><small>Lihat perkembangan laporan menggunakan NIS.</small></span><span class="quick-arrow">→</span>
-                    </a>
+                    <?php if ($is_student): ?>
+                        <a href="lihat_laporan.php" class="quick-card">
+                            <span class="quick-icon cyan-icon">⌕</span><span class="quick-copy"><strong>Pengaduan saya</strong><small>Lihat status laporan yang Anda kirim.</small></span><span class="quick-arrow">→</span>
+                        </a>
+                    <?php endif; ?>
                     <?php if ($is_admin): ?>
                     <a href="admin/dashboard.php" class="quick-card">
                         <span class="quick-icon amber-icon">▦</span><span class="quick-copy"><strong>Dashboard admin</strong><small>Tinjau laporan dan kelola data sekolah.</small></span><span class="quick-arrow">→</span>

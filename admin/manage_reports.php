@@ -7,6 +7,10 @@ require_admin();
 
 $success = '';
 $error = '';
+if (!empty($_SESSION['report_submitted'])) {
+    $success = 'Pengaduan berhasil dikirim.';
+    unset($_SESSION['report_submitted']);
+}
 
 // Hapus laporan
 if (isset($_POST['delete_report'])) {
@@ -41,13 +45,49 @@ if (isset($_POST['delete_report'])) {
     }
 }
 
-// Ambil semua laporan
+$search_input = $_GET['search'] ?? '';
+$search = is_string($search_input) ? trim($search_input) : '';
+$status_filter = $_GET['status'] ?? '';
+$valid_statuses = ['Menunggu', 'Proses', 'Selesai'];
+if (!in_array($status_filter, $valid_statuses, true)) {
+    $status_filter = '';
+}
+
 $query = "SELECT ia.*, s.Nama, s.Kelas, k.Ket_Kategori 
           FROM inputaspirasi ia 
           LEFT JOIN siswa s ON ia.NIS = s.NIS 
           LEFT JOIN kategori k ON ia.IDK = k.IDK 
+          WHERE (? = '' OR CAST(ia.IDPelaporan AS CHAR) LIKE ? OR CAST(ia.NIS AS CHAR) LIKE ?
+                 OR s.Nama LIKE ? OR s.Kelas LIKE ? OR k.Ket_Kategori LIKE ? OR ia.Lokasi LIKE ?)
+            AND (? = '' OR ia.Status = ?)
           ORDER BY ia.IDPelaporan DESC";
-$result = mysqli_query($conn, $query);
+$stmt = mysqli_prepare($conn, $query);
+$result = false;
+$query_error = '';
+if ($stmt) {
+    $search_like = '%' . $search . '%';
+    mysqli_stmt_bind_param(
+        $stmt,
+        "sssssssss",
+        $search,
+        $search_like,
+        $search_like,
+        $search_like,
+        $search_like,
+        $search_like,
+        $search_like,
+        $status_filter,
+        $status_filter
+    );
+    if (mysqli_stmt_execute($stmt)) {
+        $result = mysqli_stmt_get_result($stmt);
+    } else {
+        $query_error = "Data pengaduan tidak dapat dimuat: " . mysqli_stmt_error($stmt);
+    }
+    mysqli_stmt_close($stmt);
+} else {
+    $query_error = "Data pengaduan tidak dapat dimuat: " . mysqli_error($conn);
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -59,7 +99,7 @@ $result = mysqli_query($conn, $query);
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="../assets/js/theme.js"></script>
-    <link rel="stylesheet" href="../assets/css/app.css?v=20261221-night-mode">
+    <link rel="stylesheet" href="../assets/css/app.css?v=20261222-petugas-mobile">
 </head>
 <body class="workspace-layout admin-workspace">
     <aside class="workspace-sidebar">
@@ -111,12 +151,36 @@ $result = mysqli_query($conn, $query);
                 <div class="alert alert-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
             <?php endif; ?>
 
-            <section class="card dashboard-table-card">
+            <section class="card dashboard-table-card" id="daftar-pengaduan">
                 <div class="card-hdr">
                     <div>
                         <div class="card-ttl">Daftar Pengaduan</div>
                         <p class="text-sm text-muted">Buka detail untuk memperbarui status atau meninjau bukti.</p>
                     </div>
+                </div>
+                <?php if ($query_error): ?>
+                    <div class="card-bd"><div class="alert alert-error"><?php echo htmlspecialchars($query_error, ENT_QUOTES, 'UTF-8'); ?></div></div>
+                <?php endif; ?>
+                <div class="card-bd petugas-filter-card">
+                    <form method="GET" action="manage_reports.php#daftar-pengaduan" class="petugas-filter-form">
+                        <div class="form-group">
+                            <label for="search">Cari pengaduan</label>
+                            <input id="search" name="search" type="search" class="form-control" value="<?php echo htmlspecialchars($search, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Nama, NIS, lokasi, kategori, atau ID">
+                        </div>
+                        <div class="form-group">
+                            <label for="status">Status</label>
+                            <select id="status" name="status" class="form-control">
+                                <option value="">Semua status</option>
+                                <?php foreach ($valid_statuses as $status_option): ?>
+                                    <option value="<?php echo htmlspecialchars($status_option, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $status_filter === $status_option ? 'selected' : ''; ?>><?php echo htmlspecialchars($status_option, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-pri">Cari</button>
+                        <?php if ($search !== '' || $status_filter !== ''): ?>
+                            <a href="manage_reports.php#daftar-pengaduan" class="btn btn-gh">Reset</a>
+                        <?php endif; ?>
+                    </form>
                 </div>
                 <div class="table-wrap">
                     <table class="data-table">
@@ -134,7 +198,7 @@ $result = mysqli_query($conn, $query);
                         </thead>
                         <tbody>
                             <?php if ($result && mysqli_num_rows($result) === 0): ?>
-                                <tr><td class="empty-table" colspan="8">Belum ada data pengaduan.</td></tr>
+                                <tr><td class="empty-table" colspan="8"><?php echo $search !== '' || $status_filter !== '' ? 'Tidak ada pengaduan yang cocok dengan filter.' : 'Belum ada data pengaduan.'; ?></td></tr>
                             <?php elseif ($result): ?>
                                 <?php while ($row = mysqli_fetch_assoc($result)): ?>
                                 <tr>

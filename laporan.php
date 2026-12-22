@@ -55,9 +55,11 @@ if (isset($_POST['submit_laporan'])) {
         mysqli_stmt_bind_param($stmt, 'sssss', $nis, $idk, $lokasi, $ket, $foto);
         if (mysqli_stmt_execute($stmt)) {
             mysqli_stmt_close($stmt);
-            $_SESSION['last_report_nis'] = $nis;
             $_SESSION['report_submitted'] = true;
-            header('Location: lihat_laporan.php');
+            $destination = $is_student
+                ? 'lihat_laporan.php'
+                : ((($_SESSION['hak'] ?? '') === 'Admin') ? 'admin/manage_reports.php' : 'petugas_reports.php');
+            header('Location: ' . $destination);
             exit();
         } else {
             $error = 'Gagal mengajukan pengaduan: ' . mysqli_error($conn);

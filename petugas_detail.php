@@ -65,9 +65,9 @@ if (!$report) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
-    <link rel="stylesheet" href="assets/css/app.css?v=20261221-night-mode">
+    <link rel="stylesheet" href="assets/css/app.css?v=20261222-petugas-mobile">
 </head>
-<body class="workspace-layout admin-workspace">
+<body class="workspace-layout admin-workspace petugas-detail-page">
     <aside class="workspace-sidebar">
         <a href="petugas_reports.php" class="workspace-brand">
             <span class="workspace-logo">🏫</span>
@@ -92,7 +92,7 @@ if (!$report) {
                 <div class="workspace-breadcrumb">Ruang Petugas <span>/</span> Pengaduan <span>/</span> Detail</div>
                 <h1>Detail Pengaduan #<?php echo htmlspecialchars((string)$id, ENT_QUOTES, 'UTF-8'); ?></h1>
             </div>
-            <div class="topbar-actions">
+            <div class="topbar-actions petugas-detail-actions">
                 <a href="petugas_reports.php" class="btn btn-gh">← Kembali ke Pengaduan</a>
                 <a href="chat_laporan.php?id=<?php echo urlencode((string)$id); ?>" class="btn btn-pri">Chat Pelapor</a>
                 <a href="index.php" class="btn btn-bright">⌂ Lihat Aplikasi</a>

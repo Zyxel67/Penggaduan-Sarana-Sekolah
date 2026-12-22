@@ -690,12 +690,20 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .dashboard-table-card .report-id { color: #6861d9; font-weight: 700; }
 .empty-table { padding: 30px !important; color: #8b909c; text-align: center; }
 .dashboard-table-card .status-badge { white-space: nowrap; }
+.petugas-filter-card { padding: 16px 19px; border-bottom: 1px solid #e8eaf0; }
+.petugas-filter-form { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(150px, 220px) auto auto; align-items: end; gap: 12px; }
+.petugas-filter-form .form-group { margin: 0; }
+.petugas-filter-form label { color: #666b78; font-size: 11px; }
+.petugas-filter-form .form-control { min-height: 40px; padding: 9px 11px; font-size: 12px; }
+.chat-needs-reply { display: inline-block; margin: 4px 0 0 6px; padding: 4px 7px; border-radius: 999px; background: #fff3d4; color: #9a6500; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.chat-needs-reply-note { margin-bottom: 14px; padding: 11px 13px; border: 1px solid #f2d794; border-radius: 9px; background: #fff8e6; color: #805800; font-size: 12px; line-height: 1.5; }
 
 @media (max-width: 1040px) {
   .welcome-panel { grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr); gap: 20px; }
   .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-table-card .table-wrap { overflow-x: auto; }
   .dashboard-table-card table.data-table { min-width: 780px; }
+  .petugas-filter-form { grid-template-columns: minmax(180px, 1fr) minmax(140px, 200px) auto auto; }
 }
 @media (max-width: 760px) {
   .workspace-layout { display: block; }
@@ -718,6 +726,14 @@ table.data-table tr:hover { background: var(--color-gray-50); }
   .topbar-actions .topbar-date { display: none; }
   .chat-compose-actions { align-items: stretch; flex-direction: column; }
   .chat-compose-actions .btn { width: 100%; }
+  .petugas-filter-form { grid-template-columns: 1fr 1fr; }
+  .petugas-filter-form .form-group:first-child { grid-column: 1 / -1; }
+  .petugas-filter-form > .btn { width: 100%; min-height: 40px; }
+  .petugas-detail-page .workspace-topbar { position: static; align-items: flex-start; flex-direction: column; }
+  .petugas-detail-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .petugas-detail-actions .btn { flex: 1 1 130px; }
+  .petugas-detail-page .workspace-content { padding-top: 16px; }
+  .petugas-detail-page .report-evidence { width: 100%; max-height: min(45vh, 320px); }
 }
 @media (max-width: 440px) {
   .workspace-link { padding: 0 8px; font-size: 10px; }
@@ -726,6 +742,8 @@ table.data-table tr:hover { background: var(--color-gray-50); }
   .dashboard-stats .stat-card { align-items: flex-start; flex-direction: column; gap: 10px; }
   .welcome-actions { flex-direction: column; align-items: stretch; }
   .welcome-actions .btn { width: 100%; }
+  .petugas-filter-form { grid-template-columns: 1fr; }
+  .petugas-filter-form .form-group:first-child { grid-column: auto; }
 }
 
 /* Keep legacy admin pages visually aligned with the workspace shell. */
@@ -984,10 +1002,10 @@ table.data-table tr:hover { background: var(--color-gray-50); }
   .chat-main { padding: 24px 0 36px; }
   .chat-page-heading { align-items: flex-start; flex-direction: column; gap: 14px; margin-bottom: 20px; }
   .chat-page-heading p { max-width: 36ch; line-height: 1.6; }
-  .chat-page .app-header .cont { min-height: 68px; }
+  .chat-page .app-header .cont { min-height: 68px; align-items: flex-start; }
   .chat-page .brand { font-size: 14px; }
   .chat-page .brand > span { width: 36px; height: 36px; }
-  .chat-page .user-info { gap: 7px; font-size: 12px; }
+  .chat-page .user-info { width: 100%; justify-content: space-between; gap: 7px; font-size: 12px; }
   .chat-page .card-hdr { padding: 16px; }
   .chat-page .card-bd,
   .chat-page .chat-card .card-bd { padding: 16px; }
@@ -1063,6 +1081,10 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .dark .dashboard-welcome p,
 .dark .guidance-items { color: #b6bdca; }
 .dark .dashboard-table-card .card-hdr { background: #252f40; }
+.dark .petugas-filter-card { border-color: #374151; }
+.dark .petugas-filter-form label { color: #d1d5db; }
+.dark .chat-needs-reply { background: #713f12; color: #fde68a; }
+.dark .chat-needs-reply-note { border-color: #854d0e; background: #422006; color: #fde68a; }
 .dark .dashboard-table-card .table-subtext,
 .dark .empty-table { color: #a1a8b7; }
 .dark table.data-table tr:hover { background: #273244; }
