@@ -4,27 +4,10 @@ include 'auth.php';
 
 require_petugas();
 
-$success = '';
-$error = '';
-
-if (isset($_POST['update_status'])) {
-    verify_csrf();
-    $id = (int)($_POST['id'] ?? 0);
-    $status = trim($_POST['status'] ?? '');
-
-    if ($id <= 0 || $status === '') {
-        $error = "Data status tidak valid.";
-    } else {
-        $stmt = mysqli_prepare($conn, "UPDATE inputaspirasi SET Status = ? WHERE IDPelaporan = ?");
-        mysqli_stmt_bind_param($stmt, "si", $status, $id);
-        if (mysqli_stmt_execute($stmt)) {
-            $success = "Status berhasil diperbarui!";
-            mysqli_stmt_close($stmt);
-        } else {
-            $error = "Gagal memperbarui status: " . mysqli_error($conn);
-        }
-    }
-}
+$total_laporan = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM inputaspirasi"))['total'];
+$menunggu = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM inputaspirasi WHERE Status = 'Menunggu'"))['total'];
+$proses = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM inputaspirasi WHERE Status = 'Proses'"))['total'];
+$selesai = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM inputaspirasi WHERE Status = 'Selesai'"))['total'];
 
 $query = "SELECT ia.*, s.Nama, s.Kelas, k.Ket_Kategori 
           FROM inputaspirasi ia 
@@ -70,91 +53,70 @@ $result = mysqli_query($conn, $query);
                 <div class="workspace-breadcrumb">Ruang Petugas <span>/</span> Pengaduan</div>
                 <h1>Kelola Pengaduan</h1>
             </div>
-            <div class="topbar-actions"><a href="index.php" class="btn btn-bright">⌂ Lihat Aplikasi</a></div>
+            <div class="topbar-actions"><span class="topbar-date"><span class="online-dot"></span> Sistem aktif</span><a href="index.php" class="btn btn-bright">⌂ Lihat Aplikasi</a></div>
         </header>
 
-        <div class="workspace-content">
-        <?php if ($success): ?>
-            <div class="alert alert-success"><?php echo htmlspecialchars($success, ENT_QUOTES, 'UTF-8'); ?></div>
-        <?php endif; ?>
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
-        <?php endif; ?>
+        <div class="workspace-content dashboard-content">
+            <section class="dashboard-welcome">
+                <div><span class="eyebrow muted-eyebrow">PANEL PETUGAS</span><h2>Halo, <?php echo htmlspecialchars($_SESSION['username'] ?? 'Petugas', ENT_QUOTES, 'UTF-8'); ?> 👋</h2><p>Tinjau pengaduan masuk, berkomunikasi dengan pelapor, dan perbarui status penanganan.</p></div>
+                <a href="#daftar-pengaduan" class="btn btn-pri">Buka antrean laporan <span aria-hidden="true">→</span></a>
+            </section>
 
-        <section class="section-heading">
-            <div>
-                <span class="eyebrow muted-eyebrow">RUANG PETUGAS</span>
-                <h2>Antrean Pengaduan</h2>
-                <p class="section-caption">Tinjau detail laporan dan perbarui status penanganannya.</p>
-            </div>
-        </section>
+            <section class="stats-grid dashboard-stats" aria-label="Statistik pengaduan">
+                <div class="stat-card"><div class="stat-ic pri">☷</div><div class="stat-ct"><div class="stat-val"><?php echo (int)$total_laporan; ?></div><div class="stat-lbl">Total Pengaduan</div></div></div>
+                <div class="stat-card"><div class="stat-ic wrn">◷</div><div class="stat-ct"><div class="stat-val"><?php echo (int)$menunggu; ?></div><div class="stat-lbl">Menunggu Ditinjau</div></div></div>
+                <div class="stat-card"><div class="stat-ic inf">↻</div><div class="stat-ct"><div class="stat-val"><?php echo (int)$proses; ?></div><div class="stat-lbl">Sedang Diproses</div></div></div>
+                <div class="stat-card"><div class="stat-ic suc">✓</div><div class="stat-ct"><div class="stat-val"><?php echo (int)$selesai; ?></div><div class="stat-lbl">Selesai</div></div></div>
+            </section>
 
-        <section class="card dashboard-table-card">
-            <div class="card-hdr">
-                <div>
-                    <div class="card-ttl">Semua Pengaduan</div>
-                    <p class="text-sm text-muted">Pembaruan status langsung terlihat oleh siswa.</p>
+            <section class="card dashboard-table-card" id="daftar-pengaduan">
+                <div class="card-hdr">
+                    <div>
+                        <div class="card-ttl">Daftar Pengaduan</div>
+                        <p class="text-sm text-muted">Buka detail untuk meninjau bukti dan memperbarui status, atau lanjutkan percakapan melalui chat.</p>
+                    </div>
                 </div>
-            </div>
-            <div class="table-wrap">
-                <table class="data-table petugas-report-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>NIS</th>
-                            <th>Nama Siswa</th>
-                            <th>Kelas</th>
-                            <th>Kategori</th>
-                            <th>Lokasi</th>
-                            <th>Keterangan</th>
-                            <th>Status</th>
-                            <th>Foto</th>
-                            <th>Chat</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($result && mysqli_num_rows($result) === 0): ?>
-                            <tr><td class="empty-table" colspan="10">Belum ada pengaduan yang masuk.</td></tr>
-                        <?php elseif ($result): ?>
-                            <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <td class="report-id">#<?php echo htmlspecialchars($row['IDPelaporan'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['NIS'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['Nama'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['Kelas'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['Ket_Kategori'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['Lokasi'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td><?php echo htmlspecialchars($row['Ket'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                <td>
-                                    <form method="POST" action="" class="status-form">
-                                        <?php csrf_field(); ?>
-                                        <input type="hidden" name="id" value="<?php echo htmlspecialchars($row['IDPelaporan'], ENT_QUOTES, 'UTF-8'); ?>">
-                                        <select name="status" class="form-control status-select" aria-label="Status laporan #<?php echo htmlspecialchars($row['IDPelaporan'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <option value="Menunggu" <?php echo $row['Status'] === 'Menunggu' ? 'selected' : ''; ?>>Menunggu</option>
-                                            <option value="Proses" <?php echo $row['Status'] === 'Proses' ? 'selected' : ''; ?>>Proses</option>
-                                            <option value="Selesai" <?php echo $row['Status'] === 'Selesai' ? 'selected' : ''; ?>>Selesai</option>
-                                        </select>
-                                        <button type="submit" name="update_status" class="btn btn-sm btn-pri">Update</button>
-                                    </form>
-                                </td>
-                                <td>
-                                    <?php if (!empty($row['Foto']) && file_exists($row['Foto'])): ?>
-                                        <img src="<?php echo htmlspecialchars($row['Foto'], ENT_QUOTES, 'UTF-8'); ?>" alt="Foto bukti laporan" class="report-thumb">
-                                    <?php else: ?>
-                                        <span class="text-muted text-xs">Tidak ada foto</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td><a href="chat_laporan.php?id=<?php echo urlencode($row['IDPelaporan']); ?>" class="btn btn-sm btn-out">Chat</a></td>
+                                <th>ID</th>
+                                <th>NIS</th>
+                                <th>Nama Siswa</th>
+                                <th>Kelas</th>
+                                <th>Kategori</th>
+                                <th>Lokasi</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
-                            <?php endwhile; ?>
-                        <?php else: ?>
-                            <tr><td class="empty-table" colspan="10">Data pengaduan tidak dapat dimuat.</td></tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-        <footer class="workspace-footer">© <?php echo date('Y'); ?> Sistem Pengaduan Sarana Sekolah · SMP/SMA Gibran</footer>
+                        </thead>
+                        <tbody>
+                            <?php if ($result && mysqli_num_rows($result) === 0): ?>
+                                <tr><td class="empty-table" colspan="8">Belum ada data pengaduan.</td></tr>
+                            <?php elseif ($result): ?>
+                                <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                                <tr>
+                                    <td class="report-id">#<?php echo htmlspecialchars($row['IDPelaporan'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['NIS'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['Nama'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['Kelas'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['Ket_Kategori'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><?php echo htmlspecialchars($row['Lokasi'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                    <td><span class="status-badge status-<?php echo htmlspecialchars($row['Status'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($row['Status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                                    <td>
+                                        <a href="petugas_detail.php?id=<?php echo urlencode($row['IDPelaporan']); ?>" class="btn btn-sm btn-out">Detail</a>
+                                        <a href="chat_laporan.php?id=<?php echo urlencode($row['IDPelaporan']); ?>" class="btn btn-sm btn-pri">Chat</a>
+                                    </td>
+                                </tr>
+                                <?php endwhile; ?>
+                            <?php else: ?>
+                                <tr><td class="empty-table" colspan="8">Data pengaduan tidak dapat dimuat.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <footer class="workspace-footer">© <?php echo date('Y'); ?> Sistem Pengaduan Sarana Sekolah · SMP/SMA Gibran</footer>
         </div>
     </main>
 </body>

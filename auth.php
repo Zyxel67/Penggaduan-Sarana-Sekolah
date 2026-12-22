@@ -104,6 +104,10 @@ function require_petugas() {
         header("Location: index.php");
         exit();
     }
+    if (!in_array($_SESSION['hak'] ?? '', ['Admin', 'Petugas'], true)) {
+        header("Location: index.php");
+        exit();
+    }
 }
 
 /**
@@ -111,7 +115,10 @@ function require_petugas() {
  */
 function require_guest() {
     if (!empty($_SESSION['user_id'])) {
-        header("Location: " . ($_SESSION['is_student'] ? "index.php" : "admin/dashboard.php"));
+        $destination = !empty($_SESSION['is_student'])
+            ? "index.php"
+            : (($_SESSION['hak'] ?? '') === 'Petugas' ? "petugas_reports.php" : "admin/dashboard.php");
+        header("Location: " . $destination);
         exit();
     }
 }
