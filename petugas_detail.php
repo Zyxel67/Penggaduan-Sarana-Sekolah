@@ -19,17 +19,34 @@ if (isset($_POST['update_status'])) {
     if (!in_array($status, ['Menunggu', 'Proses', 'Selesai'], true)) {
         $error = "Status tidak valid.";
     } else {
-        $stmt = mysqli_prepare($conn, "UPDATE inputaspirasi SET Status = ? WHERE IDPelaporan = ?");
-        if (!$stmt) {
-            $error = "Gagal menyiapkan pembaruan status: " . mysqli_error($conn);
+        $previous_stmt = mysqli_prepare($conn, "SELECT NIS, Status FROM inputaspirasi WHERE IDPelaporan = ?");
+        if (!$previous_stmt) {
+            $error = "Gagal menyiapkan data status: " . mysqli_error($conn);
         } else {
-            mysqli_stmt_bind_param($stmt, "si", $status, $id);
-            if (mysqli_stmt_execute($stmt)) {
-                $success = "Status laporan berhasil diperbarui!";
+            mysqli_stmt_bind_param($previous_stmt, "i", $id);
+            if (!mysqli_stmt_execute($previous_stmt)) {
+                $error = "Gagal mengambil status sebelumnya: " . mysqli_stmt_error($previous_stmt);
             } else {
-                $error = "Gagal memperbarui status: " . mysqli_stmt_error($stmt);
+                $previous_report = mysqli_fetch_assoc(mysqli_stmt_get_result($previous_stmt));
             }
-            mysqli_stmt_close($stmt);
+            mysqli_stmt_close($previous_stmt);
+
+            if ($error === '' && $previous_report) {
+                $stmt = mysqli_prepare($conn, "UPDATE inputaspirasi SET Status = ? WHERE IDPelaporan = ?");
+                if (!$stmt) {
+                    $error = "Gagal menyiapkan pembaruan status: " . mysqli_error($conn);
+                } else {
+                    mysqli_stmt_bind_param($stmt, "si", $status, $id);
+                    if (mysqli_stmt_execute($stmt)) {
+                        $success = "Status laporan berhasil diperbarui!";
+                    } else {
+                        $error = "Gagal memperbarui status: " . mysqli_stmt_error($stmt);
+                    }
+                    mysqli_stmt_close($stmt);
+                }
+            } elseif ($error === '') {
+                $error = "Pengaduan tidak ditemukan.";
+            }
         }
     }
 }
@@ -65,7 +82,7 @@ if (!$report) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
-    <link rel="stylesheet" href="assets/css/app.css?v=20261222-petugas-mobile">
+    <link rel="stylesheet" href="assets/css/app.css?v=20261222-print-cleanup">
 </head>
 <body class="workspace-layout admin-workspace petugas-detail-page">
     <aside class="workspace-sidebar">
@@ -82,7 +99,7 @@ if (!$report) {
         <div class="workspace-profile">
             <span class="profile-avatar"><?php echo htmlspecialchars(strtoupper(substr($_SESSION['username'] ?? 'P', 0, 1)), ENT_QUOTES, 'UTF-8'); ?></span>
             <span class="profile-copy"><strong><?php echo htmlspecialchars($_SESSION['username'] ?? 'Petugas', ENT_QUOTES, 'UTF-8'); ?></strong><small><?php echo htmlspecialchars($_SESSION['hak'] ?? 'Petugas', ENT_QUOTES, 'UTF-8'); ?></small></span>
-            <a class="profile-logout" href="logout.php" aria-label="Keluar" title="Keluar">↪</a>
+            <a class="profile-logout" href="logout.php" aria-label="Keluar" title="Keluar" onclick="return confirm('Yakin ingin keluar dari akun ini?');">↪</a>
         </div>
     </aside>
 
@@ -94,8 +111,8 @@ if (!$report) {
             </div>
             <div class="topbar-actions petugas-detail-actions">
                 <a href="petugas_reports.php" class="btn btn-gh">← Kembali ke Pengaduan</a>
-                <a href="chat_laporan.php?id=<?php echo urlencode((string)$id); ?>" class="btn btn-pri">Chat Pelapor</a>
-                <a href="index.php" class="btn btn-bright">⌂ Lihat Aplikasi</a>
+                <a href="chat_laporan.php?id=<?php echo urlencode((string)$id); ?>" class="btn btn-pri">Tanggapan Pelapor</a>
+                <button type="button" class="btn btn-gh" onclick="window.print()">🖨️ Cetak</button>
             </div>
         </header>
 
@@ -124,10 +141,11 @@ if (!$report) {
                         <div class="form-group"><label>Lokasi</label><p class="text-muted"><?php echo htmlspecialchars($report['Lokasi'], ENT_QUOTES, 'UTF-8'); ?></p></div>
                         <div class="form-group w-full"><label>Keterangan / Deskripsi</label><p class="text-muted"><?php echo nl2br(htmlspecialchars($report['Ket'], ENT_QUOTES, 'UTF-8')); ?></p></div>
                         <div class="form-group"><label>Status Saat Ini</label><span class="status-badge status-<?php echo htmlspecialchars($report['Status'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($report['Status'], ENT_QUOTES, 'UTF-8'); ?></span></div>
+                        <div class="form-group"><label>Tingkat Urgensi</label><span class="urgency-badge urgency-<?php echo strtolower(htmlspecialchars($report['Urgensi'] ?? 'Sedang', ENT_QUOTES, 'UTF-8')); ?>"><?php echo htmlspecialchars($report['Urgensi'] ?? 'Sedang', ENT_QUOTES, 'UTF-8'); ?></span></div>
                         <div class="form-group">
                             <label>Foto Bukti</label>
                             <?php if (!empty($report['Foto']) && file_exists($report['Foto'])): ?>
-                                <img src="<?php echo htmlspecialchars($report['Foto'], ENT_QUOTES, 'UTF-8'); ?>" alt="Foto bukti laporan" class="report-evidence">
+                                <img src="<?php echo htmlspecialchars($report['Foto'], ENT_QUOTES, 'UTF-8'); ?>" alt="Foto bukti laporan" class="report-evidence js-image-zoom" role="button" tabindex="0">
                             <?php else: ?>
                                 <span class="text-muted text-xs">Tidak ada foto</span>
                             <?php endif; ?>
@@ -136,7 +154,7 @@ if (!$report) {
                 </div>
             </section>
 
-            <section class="card mt-6">
+            <section class="card mt-6 no-print">
                 <div class="card-hdr">
                     <div>
                         <div class="card-ttl">Perbarui Status</div>
@@ -161,5 +179,13 @@ if (!$report) {
             <footer class="workspace-footer">© <?php echo date('Y'); ?> Sistem Pengaduan Sarana Sekolah · SMP/SMA Gibran</footer>
         </div>
     </main>
+    <?php if (($_GET['print'] ?? '') === '1'): ?>
+    <script>
+        window.addEventListener('load', function () {
+            window.print();
+        });
+    </script>
+    <?php endif; ?>
+    <script src="assets/js/image-zoom.js"></script>
 </body>
 </html>

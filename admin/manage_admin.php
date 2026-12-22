@@ -1,4 +1,4 @@
-<?php
+?<?php
 include '../config.php';
 include '../auth.php';
 
@@ -140,7 +140,7 @@ if (isset($_GET['edit'])) {
         <div class="workspace-profile">
             <span class="profile-avatar"><?php echo htmlspecialchars(strtoupper(substr($_SESSION['username'] ?? 'A', 0, 1)), ENT_QUOTES, 'UTF-8'); ?></span>
             <span class="profile-copy"><strong><?php echo htmlspecialchars($_SESSION['username'] ?? 'Admin', ENT_QUOTES, 'UTF-8'); ?></strong><small>Administrator</small></span>
-            <a class="profile-logout" href="../logout.php" aria-label="Keluar" title="Keluar">↪</a>
+            <a class="profile-logout" href="../logout.php" aria-label="Keluar" title="Keluar" onclick="return confirm('Yakin ingin keluar dari akun ini?');">↪</a>
         </div>
     </aside>
 
@@ -150,7 +150,6 @@ if (isset($_GET['edit'])) {
                 <div class="workspace-breadcrumb">Ruang Admin <span>/</span> Data Sekolah</div>
                 <h1>Kelola Admin & Petugas</h1>
             </div>
-            <div class="topbar-actions"><a href="../index.php" class="btn btn-bright">🏠 Lihat Aplikasi</a></div>
         </header>
 
         <div class="workspace-content">
@@ -239,7 +238,7 @@ if (isset($_GET['edit'])) {
                         </thead>
                         <tbody>
                             <?php if (mysqli_num_rows($result) === 0): ?>
-                                <tr><td class="empty-table" colspan="6">Belum ada data admin atau petugas.</td></tr>
+                                <tr><td class="empty-table" colspan="6"><div class="empty-state"><span class="empty-state-icon" aria-hidden="true">&#128737;</span><strong>Belum ada data admin atau petugas</strong><small>Tambahkan akun untuk mengelola pengaduan sekolah.</small></div></td></tr>
                             <?php else: ?>
                                 <?php while ($row = mysqli_fetch_assoc($result)): ?>
                                 <tr>

@@ -110,6 +110,53 @@ function require_petugas() {
     }
 }
 
+function sync_staff_feedback_reads($conn) {
+    if (empty($_SESSION['user_id']) || !empty($_SESSION['is_student'])) {
+        return true;
+    }
+
+    $seen_feedback = $_SESSION['aspirasi_last_seen'] ?? [];
+    if (!is_array($seen_feedback) || $seen_feedback === []) {
+        return true;
+    }
+
+    $stmt = mysqli_prepare(
+        $conn,
+        'UPDATE inputaspirasi
+         SET LastStaffReadFeedbackID = GREATEST(LastStaffReadFeedbackID, ?)
+         WHERE IDPelaporan = ?'
+    );
+    if (!$stmt) {
+        error_log('Gagal menyiapkan sinkronisasi status baca chat staf: ' . mysqli_error($conn));
+        return false;
+    }
+
+    foreach ($seen_feedback as $report_id => $feedback_id) {
+        if (
+            !is_scalar($report_id)
+            || !ctype_digit((string)$report_id)
+            || !is_scalar($feedback_id)
+            || !ctype_digit((string)$feedback_id)
+            || (int)$report_id < 1
+            || (int)$feedback_id < 1
+        ) {
+            continue;
+        }
+
+        $report_id = (int)$report_id;
+        $feedback_id = (int)$feedback_id;
+        mysqli_stmt_bind_param($stmt, 'ii', $feedback_id, $report_id);
+        if (!mysqli_stmt_execute($stmt)) {
+            error_log('Gagal menyinkronkan status baca chat staf: ' . mysqli_stmt_error($stmt));
+            mysqli_stmt_close($stmt);
+            return false;
+        }
+    }
+
+    mysqli_stmt_close($stmt);
+    return true;
+}
+
 /**
  * Redirect to dashboard if already logged in (used on login page).
  */

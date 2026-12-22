@@ -19,7 +19,7 @@ $user_initial = strtoupper(substr($username, 0, 1));
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="assets/js/theme.js"></script>
-    <link rel="stylesheet" href="assets/css/app.css?v=20261221-night-mode">
+    <link rel="stylesheet" href="assets/css/app.css?v=20261222-student-feedback">
 </head>
 <body class="workspace-layout">
     <aside class="workspace-sidebar">
@@ -48,7 +48,7 @@ $user_initial = strtoupper(substr($username, 0, 1));
         <div class="workspace-profile">
             <span class="profile-avatar"><?php echo htmlspecialchars($user_initial, ENT_QUOTES, 'UTF-8'); ?></span>
             <span class="profile-copy"><strong><?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?></strong><small><?php echo htmlspecialchars($_SESSION['hak'] ?? '', ENT_QUOTES, 'UTF-8'); ?></small></span>
-            <a class="profile-logout" href="logout.php" aria-label="Keluar" title="Keluar">↪</a>
+            <a class="profile-logout" href="logout.php" aria-label="Keluar" title="Keluar" onclick="return confirm('Yakin ingin keluar dari akun ini?');">↪</a>
         </div>
     </aside>
 
@@ -58,7 +58,6 @@ $user_initial = strtoupper(substr($username, 0, 1));
                 <div class="workspace-breadcrumb">Ruang Sarana <span>/</span> Beranda</div>
                 <h1>Beranda</h1>
             </div>
-            <div class="topbar-date"><span class="online-dot"></span> Sistem aktif <span class="date-divider">·</span> <?php echo date('d M Y'); ?></div>
         </header>
 
         <div class="workspace-content">

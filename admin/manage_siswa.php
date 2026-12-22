@@ -1,8 +1,9 @@
-<?php
+?<?php
 include '../config.php';
 include '../auth.php';
 
-require_admin();
+require_petugas();
+$is_admin = ($_SESSION['hak'] ?? '') === 'Admin';
 
 $success = '';
 $error = '';
@@ -63,6 +64,10 @@ if (isset($_POST['add_siswa'])) {
 
 // Edit siswa
 if (isset($_POST['edit_siswa'])) {
+    if (!$is_admin) {
+        http_response_code(403);
+        exit('Petugas hanya diizinkan menambahkan data siswa.');
+    }
     verify_csrf();
     $nis = trim($_POST['nis'] ?? '');
     $nama = trim($_POST['nama'] ?? '');
@@ -106,6 +111,10 @@ if (isset($_POST['edit_siswa'])) {
 
 // Hapus siswa
 if (isset($_POST['delete_siswa'])) {
+    if (!$is_admin) {
+        http_response_code(403);
+        exit('Petugas tidak diizinkan menghapus data siswa.');
+    }
     verify_csrf();
     $nis = trim($_POST['nis'] ?? '');
 
@@ -132,7 +141,7 @@ function valid_birth_date($date) {
 $result = mysqli_query($conn, 'SELECT * FROM siswa ORDER BY NIS ASC');
 
 $edit_data = null;
-if (isset($_GET['edit'])) {
+if ($is_admin && isset($_GET['edit'])) {
     $nis = trim($_GET['edit']);
     if (ctype_digit($nis) && (int)$nis > 0) {
         $stmt = mysqli_prepare($conn, 'SELECT * FROM siswa WHERE NIS = ?');
@@ -149,7 +158,7 @@ if (isset($_GET['edit'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelola Siswa - Admin Panel</title>
+    <title>Kelola Siswa - <?php echo $is_admin ? 'Admin' : 'Petugas'; ?> Panel</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -158,11 +167,12 @@ if (isset($_GET['edit'])) {
 </head>
 <body class="workspace-layout admin-workspace">
     <aside class="workspace-sidebar">
-        <a href="dashboard.php" class="workspace-brand">
+        <a href="<?php echo $is_admin ? 'dashboard.php' : '../petugas_reports.php'; ?>" class="workspace-brand">
             <span class="workspace-logo">🏫</span>
-            <span><strong>Ruang Sarana</strong><small>Panel Administrasi</small></span>
+            <span><strong>Ruang Sarana</strong><small><?php echo $is_admin ? 'Panel Administrasi' : 'Panel Petugas'; ?></small></span>
         </a>
-        <nav class="workspace-nav" aria-label="Navigasi admin">
+        <nav class="workspace-nav" aria-label="Navigasi <?php echo $is_admin ? 'admin' : 'petugas'; ?>">
+            <?php if ($is_admin): ?>
             <div class="workspace-section-label">RUANG KERJA</div>
             <a href="dashboard.php" class="workspace-link"><span class="workspace-link-icon">▦</span><span>Dashboard</span></a>
             <a href="manage_reports.php" class="workspace-link"><span class="workspace-link-icon">☷</span><span>Kelola Pengaduan</span></a>
@@ -171,24 +181,26 @@ if (isset($_GET['edit'])) {
             <a href="manage_siswa.php" class="workspace-link active" aria-current="page"><span class="workspace-link-icon">♙</span><span>Kelola Siswa</span></a>
             <a href="manage_admin.php" class="workspace-link"><span class="workspace-link-icon">♧</span><span>Kelola Admin</span></a>
             <a href="manage_status.php" class="workspace-link"><span class="workspace-link-icon">◷</span><span>Status Pengaduan</span></a>
+            <?php else: ?>
+            <div class="workspace-section-label">RUANG KERJA</div>
+            <a href="../petugas_reports.php" class="workspace-link"><span class="workspace-link-icon">☷</span><span>Kelola Pengaduan</span></a>
+            <a href="manage_siswa.php" class="workspace-link active" aria-current="page"><span class="workspace-link-icon">♙</span><span>Tambah Siswa</span></a>
+            <?php endif; ?>
             <div class="workspace-section-label">PINTASAN</div>
             <a href="../index.php" class="workspace-link"><span class="workspace-link-icon">⌂</span><span>Lihat Aplikasi</span></a>
         </nav>
         <div class="workspace-profile">
-            <span class="profile-avatar"><?php echo htmlspecialchars(strtoupper(substr($_SESSION['username'] ?? 'A', 0, 1)), ENT_QUOTES, 'UTF-8'); ?></span>
-            <span class="profile-copy"><strong><?php echo htmlspecialchars($_SESSION['username'] ?? 'Admin', ENT_QUOTES, 'UTF-8'); ?></strong><small>Administrator</small></span>
-            <a class="profile-logout" href="../logout.php" aria-label="Keluar" title="Keluar">↪</a>
+            <span class="profile-avatar"><?php echo htmlspecialchars(strtoupper(substr($_SESSION['username'] ?? ($is_admin ? 'A' : 'P'), 0, 1)), ENT_QUOTES, 'UTF-8'); ?></span>
+            <span class="profile-copy"><strong><?php echo htmlspecialchars($_SESSION['username'] ?? ($is_admin ? 'Admin' : 'Petugas'), ENT_QUOTES, 'UTF-8'); ?></strong><small><?php echo htmlspecialchars($_SESSION['hak'] ?? 'Admin', ENT_QUOTES, 'UTF-8'); ?></small></span>
+            <a class="profile-logout" href="../logout.php" aria-label="Keluar" title="Keluar" onclick="return confirm('Yakin ingin keluar dari akun ini?');">↪</a>
         </div>
     </aside>
 
     <main class="workspace-main">
         <header class="workspace-topbar">
             <div>
-                <div class="workspace-breadcrumb">Ruang Admin <span>/</span> Data Sekolah</div>
-                <h1>Kelola Data Siswa</h1>
-            </div>
-            <div class="topbar-actions">
-                <a href="../index.php" class="btn btn-bright">🏠 Lihat Aplikasi</a>
+                <div class="workspace-breadcrumb">Ruang <?php echo $is_admin ? 'Admin' : 'Petugas'; ?> <span>/</span> Data Sekolah</div>
+                <h1><?php echo $is_admin ? 'Kelola Data Siswa' : 'Tambah Siswa'; ?></h1>
             </div>
         </header>
 
@@ -196,8 +208,8 @@ if (isset($_GET['edit'])) {
             <section class="section-heading">
                 <div>
                     <span class="eyebrow muted-eyebrow">DATA SEKOLAH</span>
-                    <h2>Manajemen Siswa</h2>
-                    <p class="section-caption">Tambahkan, perbarui, dan kelola akun siswa sekolah.</p>
+                    <h2><?php echo $is_admin ? 'Manajemen Siswa' : 'Tambah Siswa'; ?></h2>
+                    <p class="section-caption"><?php echo $is_admin ? 'Tambahkan, perbarui, dan kelola akun siswa sekolah.' : 'Tambahkan akun siswa baru ke sistem.'; ?></p>
                 </div>
                 <a href="#form-siswa" class="btn btn-pri">＋ Tambah Siswa</a>
             </section>
@@ -273,12 +285,12 @@ if (isset($_GET['edit'])) {
                                 <th>Nama</th>
                                 <th>Kelas</th>
                                 <th>Telepon</th>
-                                <th>Aksi</th>
+                                <?php if ($is_admin): ?><th>Aksi</th><?php endif; ?>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (mysqli_num_rows($result) === 0): ?>
-                                <tr><td class="empty-table" colspan="5">Belum ada data siswa.</td></tr>
+                                <tr><td class="empty-table" colspan="<?php echo $is_admin ? '5' : '4'; ?>"><div class="empty-state"><span class="empty-state-icon" aria-hidden="true">&#127891;</span><strong>Belum ada data siswa</strong><small>Tambahkan siswa agar mereka dapat mengajukan pengaduan.</small></div></td></tr>
                             <?php else: ?>
                                 <?php while ($row = mysqli_fetch_assoc($result)): ?>
                                 <tr>
@@ -286,14 +298,14 @@ if (isset($_GET['edit'])) {
                                     <td><?php echo htmlspecialchars($row['Nama'], ENT_QUOTES, 'UTF-8'); ?></td>
                                     <td><?php echo htmlspecialchars($row['Kelas'], ENT_QUOTES, 'UTF-8'); ?></td>
                                     <td><?php echo htmlspecialchars($row['Telepon'], ENT_QUOTES, 'UTF-8'); ?></td>
-                                    <td>
+                                    <?php if ($is_admin): ?><td>
                                         <a href="manage_siswa.php?edit=<?php echo urlencode($row['NIS']); ?>" class="btn btn-sm btn-out">Edit</a>
                                         <form method="POST" action="" class="inline" onsubmit="return confirm('Yakin ingin menghapus siswa ini?')">
                                             <?php csrf_field(); ?>
                                             <input type="hidden" name="nis" value="<?php echo htmlspecialchars($row['NIS'], ENT_QUOTES, 'UTF-8'); ?>">
                                             <button type="submit" name="delete_siswa" class="btn btn-sm btn-danger">Hapus</button>
                                         </form>
-                                    </td>
+                                    </td><?php endif; ?>
                                 </tr>
                                 <?php endwhile; ?>
                             <?php endif; ?>

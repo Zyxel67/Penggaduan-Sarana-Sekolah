@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SISTEM PENGADUAN SARANA SEKOLAH GIBRAN — Design System
+   SISTEM PENGADUAN SARANA SEKOLAH GIBRAN â€” Design System
    ========================================================================== */
 
 /* --- CSS Custom Properties (Design Tokens) --- */
@@ -366,23 +366,28 @@ table.data-table {
   overflow: hidden;
 }
 table.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   background: var(--color-gray-50);
   color: var(--color-text-secondary);
   padding: var(--space-4);
   text-align: left;
   font-weight: var(--font-semibold);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
   border-bottom: 1px solid var(--color-border);
 }
 table.data-table td {
   padding: var(--space-4);
   border-bottom: 1px solid var(--color-border);
   font-size: var(--text-sm);
+  vertical-align: middle;
 }
+table.data-table tbody tr { transition: background var(--transition-fast); }
+table.data-table tbody tr:hover { background: var(--color-primary-light); }
 table.data-table tr:last-child td { border-bottom: none; }
-table.data-table tr:hover { background: var(--color-gray-50); }
 
 /* ==========================================================================
    Header / Navbar
@@ -593,6 +598,10 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .workspace-link.active .workspace-link-icon { color: #a5a0ff; }
 .workspace-link-icon { width: 20px; display: inline-flex; align-items: center; justify-content: center; color: #9095a0; font-size: 17px; }
 .nav-count { min-width: 22px; margin-left: auto; padding: 2px 6px; border-radius: 999px; background: #4f46e5; color: #fff; font-size: 10px; text-align: center; }
+.nav-count-chat { background: #dc2626; }
+.dashboard-report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chat-btn { position: relative; padding-right: 26px !important; }
+.btn-chat-count { position: absolute; top: -7px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #dc2626; border: 2px solid #fff; color: #fff; font-size: 10px; font-weight: 700; line-height: 13px; text-align: center; box-shadow: 0 1px 3px rgb(15 23 42 / 0.25); }
 .workspace-profile { min-height: 72px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-top: 1px solid rgb(255 255 255 / 0.08); background: #1b1c21; }
 .profile-avatar { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(140deg, #7c73ff, #4f46e5); color: #fff; font-size: 14px; font-weight: 700; }
 .profile-copy { min-width: 0; flex: 1; }
@@ -688,13 +697,101 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .dashboard-table-card table.data-table td { padding: 12px 14px; font-size: 11px; }
 .dashboard-table-card .table-subtext { display: block; margin-top: 3px; color: #9296a0; font-size: 9px; }
 .dashboard-table-card .report-id { color: #6861d9; font-weight: 700; }
-.empty-table { padding: 30px !important; color: #8b909c; text-align: center; }
+.empty-table { padding: 0 !important; color: #8b909c; text-align: center; border-bottom: none !important; }
+.empty-state { display: grid; place-items: center; gap: 10px; padding: 44px 24px; }
+.empty-state-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; background: #eeedff; color: #5146e5; font-size: 24px; }
+.empty-state strong { color: #4b5563; font-size: 13px; font-weight: 600; }
+.empty-state small { color: #9ca3af; font-size: 11px; line-height: 1.6; max-width: 320px; }
+.empty-state .btn { margin-top: 6px; }
 .dashboard-table-card .status-badge { white-space: nowrap; }
 .petugas-filter-card { padding: 16px 19px; border-bottom: 1px solid #e8eaf0; }
 .petugas-filter-form { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(150px, 220px) auto auto; align-items: end; gap: 12px; }
 .petugas-filter-form .form-group { margin: 0; }
 .petugas-filter-form label { color: #666b78; font-size: 11px; }
 .petugas-filter-form .form-control { min-height: 40px; padding: 9px 11px; font-size: 12px; }
+.report-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.report-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid #e5e7ef;
+  border-radius: 9px;
+  background: #fff;
+  color: #686d7b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.report-tabs a:hover {
+  border-color: #cbc8ff;
+  color: #5d57c7;
+}
+.report-tabs a.active {
+  border-color: #7771dc;
+  background: #7771dc;
+  color: #fff;
+}
+.tab-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  background: #f0efff;
+  color: #615bc6;
+  font-size: 10px;
+}
+.urgency-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.urgency-rendah { background: #ecfdf5; color: #047857; }
+.urgency-sedang { background: #eff6ff; color: #2563eb; }
+.urgency-tinggi { background: #fff1f2; color: #be123c; }
+.student-report-filter { display: grid; grid-template-columns: minmax(220px, 1fr) auto auto; align-items: end; gap: 12px; }
+.student-report-filter .form-group { margin: 0; }
+.student-report-table { min-width: 980px; }
+.student-report-description { max-width: 240px; white-space: normal; }
+.student-report-actions { display: flex; align-items: center; gap: 7px; }
+.student-report-actions .report-thumb { width: 52px; height: 42px; flex: 0 0 auto; cursor: zoom-in; }
+.js-image-zoom { cursor: zoom-in; }
+.image-zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(12 15 24 / 0.88);
+  cursor: zoom-out;
+}
+.image-zoom-overlay img {
+  max-width: min(96vw, 1400px);
+  max-height: 92vh;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+}
+.student-workspace .workspace-sidebar { background: #202127; }
+.report-tabs a.active .tab-count {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
 .chat-needs-reply { display: inline-block; margin: 4px 0 0 6px; padding: 4px 7px; border-radius: 999px; background: #fff3d4; color: #9a6500; font-size: 9px; font-weight: 700; white-space: nowrap; }
 .chat-needs-reply-note { margin-bottom: 14px; padding: 11px 13px; border: 1px solid #f2d794; border-radius: 9px; background: #fff8e6; color: #805800; font-size: 12px; line-height: 1.5; }
 
@@ -962,6 +1059,7 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .chat-message-meta strong { color: #303347; font-size: 12px; }
 .chat-message-meta span { color: #8a8fa0; font-size: 10px; }
 .chat-message-text { margin-top: 8px; color: #4c5060; font-size: 13px; line-height: 1.7; }
+.chat-message-image { display: block; max-width: min(100%, 360px); max-height: 320px; margin-top: 10px; object-fit: contain; border: 1px solid #e1e4ed; border-radius: 10px; cursor: zoom-in; }
 .chat-empty {
   display: grid;
   min-height: 150px;
@@ -981,6 +1079,7 @@ table.data-table tr:hover { background: var(--color-gray-50); }
   background: #fff;
 }
 .chat-compose label { margin-bottom: 8px; color: #3e4353; font-size: 12px; }
+.chat-image-input { max-width: 100%; padding: 8px; border-color: #e1e4ed; border-radius: 9px; background: #fcfcfe; font-size: 12px; }
 .chat-compose textarea {
   min-height: 100px;
   border-color: #e1e4ed;
@@ -1065,6 +1164,10 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .dark .date-divider { color: #687386; }
 .dark .card-hdr,
 .dark table.data-table th { background: #252f40; }
+.dark table.data-table tbody tr:nth-child(even) td { background: rgb(31 41 55 / 0.35); }
+.dark table.data-table tbody tr:hover { background: #2b3a52; }
+.dark .empty-state-icon { background: #312e81; color: #a5b4fc; }
+.dark .empty-state strong { color: #d1d5db; }
 .dark .card,
 .dark table.data-table,
 .dark .guidance-panel,
@@ -1083,7 +1186,26 @@ table.data-table tr:hover { background: var(--color-gray-50); }
 .dark .dashboard-table-card .card-hdr { background: #252f40; }
 .dark .petugas-filter-card { border-color: #374151; }
 .dark .petugas-filter-form label { color: #d1d5db; }
+.dark .report-tabs a {
+  border-color: #374151;
+  background: #252f40;
+  color: #c7ccd7;
+}
+.dark .report-tabs a:hover {
+  border-color: #7771dc;
+  color: #e5e3ff;
+}
+.dark .report-tabs a.active {
+  border-color: #7771dc;
+  background: #7771dc;
+  color: #fff;
+}
+.dark .tab-count {
+  background: #343d50;
+  color: #dddafe;
+}
 .dark .chat-needs-reply { background: #713f12; color: #fde68a; }
+.dark .btn-chat-count { border-color: #1a1f33; }
 .dark .chat-needs-reply-note { border-color: #854d0e; background: #422006; color: #fde68a; }
 .dark .dashboard-table-card .table-subtext,
 .dark .empty-table { color: #a1a8b7; }
@@ -1093,6 +1215,42 @@ table.data-table tr:hover { background: var(--color-gray-50); }
   border-color: #4b5563;
   background-color: #1f2937;
   color: #f3f4f6;
+}
+
+@media print {
+  .workspace-sidebar,
+  .workspace-topbar,
+  .workspace-footer,
+  .topbar-actions,
+  .app-header,
+  .chat-compose,
+  .chat-back-link,
+  .no-print {
+    display: none !important;
+  }
+
+  .workspace-layout,
+  .workspace-main,
+  .workspace-content,
+  .chat-main,
+  .chat-container {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .card,
+  .chat-report-card,
+  table.data-table {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .btn,
+  button {
+    display: none !important;
+  }
 }
 .dark .form-control::placeholder { color: #9ca3af; }
 .dark .btn-sec:hover,
@@ -1190,4 +1348,21 @@ table.data-table tr:hover { background: var(--color-gray-50); }
     padding: 0 13px;
   }
   .theme-toggle-fixed .theme-toggle-label { display: inline; }
+}
+
+.dark .urgency-rendah { background: #123226; color: #6ee7b7; }
+.dark .urgency-sedang { background: #172554; color: #93c5fd; }
+.dark .urgency-tinggi { background: #3b2027; color: #fda4af; }
+
+@media (max-width: 760px) {
+  .student-report-filter { grid-template-columns: 1fr; }
+  .student-report-filter > .btn { width: 100%; }
+}
+
+@media print {
+  .student-report-filter,
+  .report-tabs,
+  .image-zoom-overlay {
+    display: none !important;
+  }
 }

@@ -17,11 +17,14 @@ if (isset($_POST['submit_laporan'])) {
 
     $nis = $is_student ? $student_nis : trim($_POST['nis'] ?? '');
     $idk = trim($_POST['idk'] ?? '');
+    $urgensi = trim($_POST['urgensi'] ?? 'Sedang');
     $lokasi = trim($_POST['lokasi'] ?? '');
     $ket = trim($_POST['ket'] ?? '');
 
     if ($nis === '' || $idk === '' || $lokasi === '' || $ket === '') {
         $error = 'NIS, kategori, lokasi, dan keterangan wajib diisi.';
+    } elseif (!in_array($urgensi, ['Rendah', 'Sedang', 'Tinggi'], true)) {
+        $error = 'Tingkat urgensi tidak valid.';
     }
 
     $foto = '';
@@ -51,18 +54,28 @@ if (isset($_POST['submit_laporan'])) {
     }
 
     if ($error === '') {
-        $stmt = mysqli_prepare($conn, "INSERT INTO inputaspirasi (NIS, IDK, Lokasi, Ket, Status, Foto) VALUES (?, ?, ?, ?, 'Menunggu', ?)");
-        mysqli_stmt_bind_param($stmt, 'sssss', $nis, $idk, $lokasi, $ket, $foto);
-        if (mysqli_stmt_execute($stmt)) {
-            mysqli_stmt_close($stmt);
-            $_SESSION['report_submitted'] = true;
-            $destination = $is_student
-                ? 'lihat_laporan.php'
-                : ((($_SESSION['hak'] ?? '') === 'Admin') ? 'admin/manage_reports.php' : 'petugas_reports.php');
-            header('Location: ' . $destination);
-            exit();
+        $stmt = mysqli_prepare(
+            $conn,
+            "INSERT INTO inputaspirasi (NIS, IDK, Lokasi, Ket, Status, Urgensi, Foto, TanggalLaporan)
+             VALUES (?, ?, ?, ?, 'Menunggu', ?, ?, ?)"
+        );
+        if (!$stmt) {
+            $error = 'Gagal menyiapkan penyimpanan pengaduan: ' . mysqli_error($conn);
         } else {
-            $error = 'Gagal mengajukan pengaduan: ' . mysqli_error($conn);
+            $report_date = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
+            if (!mysqli_stmt_bind_param($stmt, 'sssssss', $nis, $idk, $lokasi, $ket, $urgensi, $foto, $report_date)) {
+                $error = 'Gagal menyiapkan data pengaduan: ' . mysqli_stmt_error($stmt);
+            } elseif (!mysqli_stmt_execute($stmt)) {
+                $error = 'Gagal mengajukan pengaduan: ' . mysqli_stmt_error($stmt);
+            } else {
+                mysqli_stmt_close($stmt);
+                $_SESSION['report_submitted'] = true;
+                $destination = $is_student
+                    ? 'lihat_laporan.php'
+                    : ((($_SESSION['hak'] ?? '') === 'Admin') ? 'admin/manage_reports.php' : 'petugas_reports.php');
+                header('Location: ' . $destination);
+                exit();
+            }
             mysqli_stmt_close($stmt);
         }
     }
@@ -90,7 +103,6 @@ if (isset($_POST['submit_laporan'])) {
             <div class="user-info">
                 <span>Halo, <?php echo htmlspecialchars($_SESSION['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
                 <span class="user-badge"><?php echo htmlspecialchars($_SESSION['hak'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
-                <a href="logout.php" class="btn btn-gh btn-sm">🚪 Keluar</a>
             </div>
         </div>
     </header>
@@ -130,6 +142,15 @@ if (isset($_POST['submit_laporan'])) {
                                     <option value="<?php echo htmlspecialchars($kat['IDK'], ENT_QUOTES, 'UTF-8'); ?>" <?php echo (isset($_POST['idk']) && (string)$_POST['idk'] === (string)$kat['IDK']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($kat['Ket_Kategori'], ENT_QUOTES, 'UTF-8'); ?></option>
                                 <?php endwhile; ?>
                             </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="urgensi">Tingkat Urgensi</label>
+                            <select id="urgensi" name="urgensi" required class="form-control">
+                                <?php foreach (['Rendah', 'Sedang', 'Tinggi'] as $urgensi_option): ?>
+                                    <option value="<?php echo $urgensi_option; ?>" <?php echo (($_POST['urgensi'] ?? 'Sedang') === $urgensi_option) ? 'selected' : ''; ?>><?php echo $urgensi_option; ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <small class="text-muted">Pilih Tinggi untuk masalah yang berisiko atau mengganggu kegiatan belajar.</small>
                         </div>
                         <div class="form-group">
                             <label for="lokasi">Lokasi Kerusakan / Masalah</label>
